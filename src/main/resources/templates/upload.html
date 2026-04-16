@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>AI Document Intelligence (RAG)</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 60px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        button:disabled {
+            background: gray;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            display: none;
+        }
+
+        .success { border-left: 5px solid green; }
+        .error { border-left: 5px solid red; }
+
+        /* 🔥 Loader */
+        .loading-box {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loader {
+            border: 5px solid #eee;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>AI Document Upload</h2>
+
+    <form id="uploadForm">
+        <input type="file" id="file" required />
+
+        <select id="roleScope">
+            <option value="PUBLIC">PUBLIC</option>
+            <option value="USER">USER</option>
+            <option value="ADMIN">ADMIN</option>
+        </select>
+
+        <button type="submit" id="uploadBtn">Upload & Process</button>
+    </form>
+
+    <!-- 🔥 Loader -->
+    <div class="loading-box" id="loading">
+        <div class="loader"></div>
+        <p>Processing document... Please wait ⏳</p>
+    </div>
+
+    <!-- 🔥 Result -->
+    <div class="result" id="result"></div>
+
+    <div class="footer">
+        Powered by Spring AI + RAG
+    </div>
+</div>
+
+<script>
+    document.getElementById("uploadForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const fileInput = document.getElementById("file");
+        const roleScope = document.getElementById("roleScope").value;
+        const button = document.getElementById("uploadBtn");
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        const loading = document.getElementById("loading");
+        const resultDiv = document.getElementById("result");
+
+        // 🔥 UI State
+        loading.style.display = "block";
+        resultDiv.style.display = "none";
+        button.disabled = true;
+        button.innerText = "Processing...";
+
+        try {
+            const response = await fetch(`/api/v1/ingest/file?roleScope=${roleScope}`, {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            // 🔥 Hide loader
+            loading.style.display = "none";
+            button.disabled = false;
+            button.innerText = "Upload & Process";
+
+            // 🔥 Show result
+            resultDiv.style.display = "block";
+            resultDiv.className = "result success";
+
+            resultDiv.innerHTML = `
+                <h3>Upload Successful</h3>
+                <p><b>File:</b> ${data.fileName}</p>
+                <p><b>Document ID:</b> ${data.documentId}</p>
+                <p><b>Chunks:</b> ${data.chunksStored}</p>
+                <p><b>Model:</b> ${data.embeddingModel}</p>
+                <p><b>Dimensions:</b> ${data.vectorDimensions}</p>
+                <p><b>Role:</b> ${data.roleScope}</p>
+                <p><b>Time:</b> ${data.processedAt}</p>
+            `;
+
+        } catch (error) {
+            loading.style.display = "none";
+            button.disabled = false;
+            button.innerText = "Upload & Process";
+
+            resultDiv.style.display = "block";
+            resultDiv.className = "result error";
+
+            resultDiv.innerHTML = `
+                <h3>Upload Failed</h3>
+                <p>Something went wrong. Please try again.</p>
+            `;
+        }
+    });
+</script>
+
+</body>
+</html>
